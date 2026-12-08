@@ -20,6 +20,51 @@ describe('record retrival', function() {
         return teardownAsync();
     });
 
+    describe('URL path encoding', function() {
+        function findAndExpectUrl(recordId, expectedUrl) {
+            testExpressApp.set('handler override', function(req, res) {
+                expect(req.method).toBe('GET');
+                expect(req.url).toBe(expectedUrl);
+                expect(req.query.get('filterByFormula')).toBeNull();
+                res.json({id: recordId, fields: {}});
+            });
+
+            return airtable
+                .base('app123')
+                .table('Table')
+                .find(recordId)
+                .then(function(foundRecord) {
+                    expect(foundRecord.id).toBe(recordId);
+                });
+        }
+
+        it('leaves a normal record ID unchanged', function() {
+            return findAndExpectUrl('rec123', '/v0/app123/Table/rec123?');
+        });
+
+        it('sends path traversal sequences as one encoded path segment', function() {
+            return findAndExpectUrl(
+                'rec1/../../../appOther/Table/recTarget',
+                '/v0/app123/Table/rec1%2F..%2F..%2F..%2FappOther%2FTable%2FrecTarget?'
+            );
+        });
+
+        it('does not let a record ID inject query parameters', function() {
+            return findAndExpectUrl(
+                'recX?filterByFormula=RECORD_ID()',
+                '/v0/app123/Table/recX%3FfilterByFormula%3DRECORD_ID()?'
+            );
+        });
+
+        it('keeps a dot-segment record ID inside the table path', function() {
+            return findAndExpectUrl('..', '/v0/app123/Table/%252E%252E?');
+        });
+
+        it('keeps a single-dot record ID inside the table path', function() {
+            return findAndExpectUrl('.', '/v0/app123/Table/%252E?');
+        });
+    });
+
     it('can find one record', function() {
         var recordId = 'record1';
 

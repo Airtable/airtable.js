@@ -7,6 +7,7 @@ import {
     URL_CHARACTER_LENGTH_LIMIT,
 } from './query_params';
 import objectToQueryParamString from './object_to_query_param_string';
+import urlEncodePathSegment from './url_encode_path_segment';
 import Record from './record';
 import callbackToPromise from './callback_to_promise';
 import Base from './base';
@@ -196,7 +197,7 @@ class Table<TFields extends FieldSet> {
     }
 
     _urlEncodedNameOrId(): string {
-        return this.id || encodeURIComponent(this.name);
+        return this.id ? urlEncodePathSegment(this.id) : encodeURIComponent(this.name);
     }
 
     _createRecords(recordData: TFields, done: RecordCallback<TFields>): void;

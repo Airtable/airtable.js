@@ -50,6 +50,40 @@ describe('Base', function() {
         });
 
         describe('path', function() {
+            it('leaves a normal base ID unchanged', function() {
+                return fakeBase.makeRequest().then(function() {
+                    expect(testExpressApp.get('most recent request').path).toEqual('/v0/app123/');
+                });
+            });
+
+            it('sends a base ID containing path traversal sequences as one encoded path segment', function() {
+                var base = airtable.base('app1/../../../appOther');
+                return base.makeRequest().then(function() {
+                    expect(testExpressApp.get('most recent request').path).toEqual(
+                        '/v0/app1%2F..%2F..%2F..%2FappOther/'
+                    );
+                });
+            });
+
+            it('keeps a dot-segment base ID inside the base path', function() {
+                var base = airtable.base('..');
+                return base.makeRequest().then(function() {
+                    expect(testExpressApp.get('most recent request').path).toEqual(
+                        '/v0/%252E%252E/'
+                    );
+                });
+            });
+
+            it('does not let a base ID inject query parameters', function() {
+                var base = airtable.base('appX?filterByFormula=RECORD_ID()');
+                return base.makeRequest({qs: {foo: 'bar'}}).then(function() {
+                    var req = testExpressApp.get('most recent request');
+                    expect(req.path).toEqual('/v0/appX%3FfilterByFormula%3DRECORD_ID()/');
+                    expect(req.query.get('foo')).toEqual('bar');
+                    expect(req.query.get('filterByFormula')).toBeNull();
+                });
+            });
+
             it('makes a request to the base root URL by default', function() {
                 return fakeBase.makeRequest().then(function() {
                     expect(testExpressApp.get('most recent request').path).toEqual('/v0/app123/');
@@ -571,6 +605,19 @@ describe('Base', function() {
     });
 
     describe('#runAction (deprecated)', function() {
+        it('keeps a caller-supplied base ID raw in getId() and the application ID header', function(done) {
+            var base = airtable.base('app1/../../../appOther');
+
+            expect(base.getId()).toBe('app1/../../../appOther');
+
+            base.runAction('get', '/Table', {}, null, function() {
+                var req = testExpressApp.get('most recent request');
+                expect(req.path).toBe('/v0/app1%2F..%2F..%2F..%2FappOther/Table');
+                expect(req.get('x-airtable-application-id')).toBe('app1/../../../appOther');
+                done();
+            });
+        });
+
         it('makes requests with the right options', function(done) {
             expect(version).toEqual(expect.stringMatching(/^\d+\.\d+\.\d+$/));
 
