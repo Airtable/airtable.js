@@ -92,6 +92,98 @@ describe('Record', function() {
         });
     });
 
+    describe('URL path encoding', function() {
+        function expectRecordRequest(method, record, expectedUrl, invoke) {
+            testExpressApp.set('handler override', function(req, res) {
+                expect(req.method).toBe(method);
+                expect(req.url).toBe(expectedUrl);
+                expect(req.query.get('filterByFormula')).toBeNull();
+                res.json({id: record.id, fields: {}});
+            });
+
+            return invoke();
+        }
+
+        it('leaves a normal record ID unchanged for fetch', function() {
+            var record = new Record(table, 'rec123');
+            return expectRecordRequest('GET', record, '/v0/app123/Table/rec123?', function() {
+                return record.fetch();
+            });
+        });
+
+        it('sends path traversal sequences as one encoded path segment for fetch', function() {
+            var record = new Record(table, 'rec1/../../../appOther/Table/recTarget');
+            return expectRecordRequest(
+                'GET',
+                record,
+                '/v0/app123/Table/rec1%2F..%2F..%2F..%2FappOther%2FTable%2FrecTarget?',
+                function() {
+                    return record.fetch();
+                }
+            );
+        });
+
+        it('does not let a record ID inject query parameters for fetch', function() {
+            var record = new Record(table, 'recX?filterByFormula=RECORD_ID()');
+            return expectRecordRequest(
+                'GET',
+                record,
+                '/v0/app123/Table/recX%3FfilterByFormula%3DRECORD_ID()?',
+                function() {
+                    return record.fetch();
+                }
+            );
+        });
+
+        it('sends path traversal sequences as one encoded path segment for patchUpdate', function() {
+            var record = new Record(table, 'rec1/../../../appOther/Table/recTarget');
+            return expectRecordRequest(
+                'PATCH',
+                record,
+                '/v0/app123/Table/rec1%2F..%2F..%2F..%2FappOther%2FTable%2FrecTarget?',
+                function() {
+                    return record.patchUpdate({foo: 'bar'});
+                }
+            );
+        });
+
+        it('does not let a record ID inject query parameters for patchUpdate', function() {
+            var record = new Record(table, 'recX?filterByFormula=RECORD_ID()');
+            return expectRecordRequest(
+                'PATCH',
+                record,
+                '/v0/app123/Table/recX%3FfilterByFormula%3DRECORD_ID()?',
+                function() {
+                    return record.patchUpdate({foo: 'bar'});
+                }
+            );
+        });
+
+        it('sends path traversal sequences as one encoded path segment for putUpdate', function() {
+            var record = new Record(table, 'rec1/../../../appOther/Table/recTarget');
+            return expectRecordRequest(
+                'PUT',
+                record,
+                '/v0/app123/Table/rec1%2F..%2F..%2F..%2FappOther%2FTable%2FrecTarget?',
+                function() {
+                    return record.putUpdate({foo: 'bar'});
+                }
+            );
+        });
+
+        it('sends path traversal sequences as one encoded path segment for destroy', function() {
+            var record = new Record(table, 'rec1/../../../appOther/Table/recTarget');
+            return expectRecordRequest(
+                'DELETE',
+                record,
+                '/v0/app123/Table/rec1%2F..%2F..%2F..%2FappOther%2FTable%2FrecTarget?',
+                function() {
+                    return record.destroy();
+                }
+            );
+        });
+    });
+
     describe('patchUpdate', function() {
         var record;
 

@@ -19,6 +19,89 @@ describe('record updates', function() {
         return teardownAsync();
     });
 
+    describe('URL path encoding', function() {
+        function expectSingleRecordRequest(method, expectedPath, invoke) {
+            testExpressApp.set('handler override', function(req, res) {
+                expect(req.method).toBe(method);
+                expect(req.url).toBe(expectedPath + '?');
+                expect(req.query.get('filterByFormula')).toBeNull();
+                res.json({id: 'rec123', fields: {foo: 'boo'}});
+            });
+
+            return invoke();
+        }
+
+        it('leaves a normal record ID unchanged for patch', function() {
+            return expectSingleRecordRequest('PATCH', '/v0/app123/Table/rec123', function() {
+                return airtable
+                    .base('app123')
+                    .table('Table')
+                    .update('rec123', {foo: 'boo'});
+            });
+        });
+
+        it('sends path traversal sequences as one encoded path segment for patch', function() {
+            return expectSingleRecordRequest(
+                'PATCH',
+                '/v0/app123/Table/rec1%2F..%2F..%2F..%2FappOther%2FTable%2FrecTarget',
+                function() {
+                    return airtable
+                        .base('app123')
+                        .table('Table')
+                        .update('rec1/../../../appOther/Table/recTarget', {foo: 'boo'});
+                }
+            );
+        });
+
+        it('does not let a record ID inject query parameters for patch', function() {
+            return expectSingleRecordRequest(
+                'PATCH',
+                '/v0/app123/Table/recX%3FfilterByFormula%3DRECORD_ID()',
+                function() {
+                    return airtable
+                        .base('app123')
+                        .table('Table')
+                        .update('recX?filterByFormula=RECORD_ID()', {foo: 'boo'});
+                }
+            );
+        });
+
+        it('leaves a normal record ID unchanged for put', function() {
+            return expectSingleRecordRequest('PUT', '/v0/app123/Table/rec123', function() {
+                return airtable
+                    .base('app123')
+                    .table('Table')
+                    .replace('rec123', {foo: 'boo'});
+            });
+        });
+
+        it('sends path traversal sequences as one encoded path segment for put', function() {
+            return expectSingleRecordRequest(
+                'PUT',
+                '/v0/app123/Table/rec1%2F..%2F..%2F..%2FappOther%2FTable%2FrecTarget',
+                function() {
+                    return airtable
+                        .base('app123')
+                        .table('Table')
+                        .replace('rec1/../../../appOther/Table/recTarget', {foo: 'boo'});
+                }
+            );
+        });
+
+        it('does not let a record ID inject query parameters for put', function() {
+            return expectSingleRecordRequest(
+                'PUT',
+                '/v0/app123/Table/recX%3FfilterByFormula%3DRECORD_ID()',
+                function() {
+                    return airtable
+                        .base('app123')
+                        .table('Table')
+                        .replace('recX?filterByFormula=RECORD_ID()', {foo: 'boo'});
+                }
+            );
+        });
+    });
+
     describe('non-destructive updates', function() {
         it('can update one record', function() {
             return airtable

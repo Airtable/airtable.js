@@ -10,6 +10,7 @@ import HttpHeaders from './http_headers';
 import runAction from './run_action';
 import packageVersion from './package_version';
 import exponentialBackoffWithJitter from './exponential_backoff_with_jitter';
+import urlEncodePathSegment from './url_encode_path_segment';
 import Airtable from './airtable';
 import {AirtableBase} from './airtable_base';
 import {FieldSet} from './field_set';
@@ -51,9 +52,11 @@ class Base {
     makeRequest(options: BaseRequestOptions = {}): Promise<BaseResponse> {
         const method = get(options, 'method', 'GET').toUpperCase();
 
-        const url = `${this._airtable._endpointUrl}/v${this._airtable._apiVersionMajor}/${
-            this._id
-        }${get(options, 'path', '/')}?${objectToQueryParamString(get(options, 'qs', {}))}`;
+        const url = `${this._airtable._endpointUrl}/v${
+            this._airtable._apiVersionMajor
+        }/${urlEncodePathSegment(this._id)}${get(options, 'path', '/')}?${objectToQueryParamString(
+            get(options, 'qs', {})
+        )}`;
 
         const controller = new AbortController();
         const headers = this._getRequestHeaders(

@@ -1,5 +1,6 @@
 import callbackToPromise from './callback_to_promise';
 import {FieldSet} from './field_set';
+import urlEncodePathSegment from './url_encode_path_segment';
 import Table from './table';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -99,7 +100,7 @@ function patchUpdate<TFields extends FieldSet>(
 
     this._table._base.runAction(
         'patch',
-        `/${this._table._urlEncodedNameOrId()}/${this.id}`,
+        `/${this._table._urlEncodedNameOrId()}/${urlEncodePathSegment(this.id)}`,
         {},
         updateBody,
         (err, response, results) => {
@@ -131,7 +132,7 @@ function putUpdate<TFields extends FieldSet>(
 
     this._table._base.runAction(
         'put',
-        `/${this._table._urlEncodedNameOrId()}/${this.id}`,
+        `/${this._table._urlEncodedNameOrId()}/${urlEncodePathSegment(this.id)}`,
         {},
         updateBody,
         (err, response, results) => {
@@ -149,7 +150,7 @@ function putUpdate<TFields extends FieldSet>(
 function destroy<TFields extends FieldSet>(this: Record<TFields>, done: RecordCallback<TFields>) {
     this._table._base.runAction(
         'delete',
-        `/${this._table._urlEncodedNameOrId()}/${this.id}`,
+        `/${this._table._urlEncodedNameOrId()}/${urlEncodePathSegment(this.id)}`,
         {},
         null,
         err => {
@@ -166,7 +167,7 @@ function destroy<TFields extends FieldSet>(this: Record<TFields>, done: RecordCa
 function fetch<TFields extends FieldSet>(this: Record<TFields>, done: RecordCallback<TFields>) {
     this._table._base.runAction(
         'get',
-        `/${this._table._urlEncodedNameOrId()}/${this.id}`,
+        `/${this._table._urlEncodedNameOrId()}/${urlEncodePathSegment(this.id)}`,
         {},
         null,
         (err, response, results) => {

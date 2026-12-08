@@ -19,6 +19,43 @@ describe('record deletion', function() {
         return teardownAsync();
     });
 
+    describe('URL path encoding', function() {
+        function expectDeleteRequest(recordId, expectedPath) {
+            testExpressApp.set('handler override', function(req, res) {
+                expect(req.method).toBe('DELETE');
+                expect(req.url).toBe(expectedPath + '?');
+                expect(req.query.get('filterByFormula')).toBeNull();
+                res.json({id: recordId, deleted: true});
+            });
+
+            return airtable
+                .base('app123')
+                .table('Table')
+                .destroy(recordId)
+                .then(function(deletedRecord) {
+                    expect(deletedRecord.id).toBe(recordId);
+                });
+        }
+
+        it('leaves a normal record ID unchanged', function() {
+            return expectDeleteRequest('rec123', '/v0/app123/Table/rec123');
+        });
+
+        it('sends path traversal sequences as one encoded path segment', function() {
+            return expectDeleteRequest(
+                'rec1/../../../appOther/Table/recTarget',
+                '/v0/app123/Table/rec1%2F..%2F..%2F..%2FappOther%2FTable%2FrecTarget'
+            );
+        });
+
+        it('does not let a record ID inject query parameters', function() {
+            return expectDeleteRequest(
+                'recX?filterByFormula=RECORD_ID()',
+                '/v0/app123/Table/recX%3FfilterByFormula%3DRECORD_ID()'
+            );
+        });
+    });
+
     it('can delete one record', function() {
         return airtable
             .base('app123')

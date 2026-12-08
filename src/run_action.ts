@@ -1,6 +1,7 @@
 import exponentialBackoffWithJitter from './exponential_backoff_with_jitter';
 import objectToQueryParamString from './object_to_query_param_string';
 import packageVersion from './package_version';
+import urlEncodePathSegment from './url_encode_path_segment';
 import fetch from './fetch';
 import AbortController from './abort-controller';
 import Base from './base';
@@ -25,9 +26,9 @@ function runAction(
     callback: ActionCallback,
     numAttempts: number
 ): void {
-    const url = `${base._airtable._endpointUrl}/v${base._airtable._apiVersionMajor}/${
-        base._id
-    }${path}?${objectToQueryParamString(queryParams)}`;
+    const url = `${base._airtable._endpointUrl}/v${
+        base._airtable._apiVersionMajor
+    }/${urlEncodePathSegment(base._id)}${path}?${objectToQueryParamString(queryParams)}`;
 
     const headers = {
         authorization: `Bearer ${base._airtable._apiKey}`,

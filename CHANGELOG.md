@@ -1,3 +1,7 @@
+# Unreleased
+ * Security: encode caller-supplied base, table, and record identifiers as single URL path
+   segments so they cannot escape their path segment or inject query parameters.
+
 # v0.12.2
  * Fix invalid URL error in `abort-controller`
 
